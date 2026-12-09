@@ -922,7 +922,7 @@
         </p>
         <div class="badge">Q = P × tan(φ)</div>
       </div>
-    </header>
+    </header><style>.tech-audit-seal{margin:12px auto;max-width:1140px;padding:12px 16px;border:1px solid #36d4a0;border-radius:12px;background:#102b2c;color:#eff7ff;display:flex;align-items:center;gap:12px;box-sizing:border-box}.tech-audit-seal svg{width:36px;height:36px;color:#36d4a0;flex:none}.tech-audit-seal strong,.tech-audit-seal a{color:#8df2ce}.tech-audit-seal small{display:block;color:#d1e5df}</style><aside class="tech-audit-seal" aria-label="Situação da auditoria técnica"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M24 3 42 10v13c0 12-10 19-18 22C16 42 6 35 6 23V10Z"/><path d="m15 24 6 6 13-14"/></svg><div><strong>SENAI HUB TECH TOOLS · CÁLCULOS TESTADOS</strong><small>PR-AUD-2026-12-09-01 · Q, S, ângulo e tangente · Homologação integral pendente.</small><small>Regime senoidal, FP de deslocamento cos φ; Q em magnitude (indutivo positivo, capacitivo negativo). Não aplicável diretamente ao FP total sob distorção harmônica. <a href="https://www.se.com/th/en/faqs/FAQ000236188/" target="_blank" rel="noopener noreferrer">Referência técnica Schneider Electric</a>.</small></div></aside>
 
 <section class="install-mobile" id="installMobileBox">
   <div>
@@ -1097,13 +1097,20 @@
         return "Informe uma potência ativa maior que zero.";
       }
 
-      if (!Number.isFinite(FP) || FP <= 0 || FP > 1) {
+      if (!Number.isFinite(FP) || FP < 0.01 || FP > 1) {
         return "O fator de potência deve estar entre 0,01 e 1,00.";
       }
 
       return "";
     }
 
+function calcularPotencias(P,FP){
+ if(!Number.isFinite(P)||P<=0||!Number.isFinite(FP)||FP<0.01||FP>1)return null;
+ const S=P/FP,anguloRad=Math.acos(FP),anguloGraus=anguloRad*180/Math.PI;
+ const tangente=Math.sqrt((1-FP)*(1+FP))/FP,Q=P*tangente,QTriangulo=S*Math.sqrt((1-FP)*(1+FP));
+ if(![S,Q,QTriangulo,anguloGraus,tangente].every(Number.isFinite))return null;
+ return {S,Q,QTriangulo,anguloGraus,tangente};
+}
     function calcular() {
       const P = Number(potenciaAtivaInput.value);
       const FP = Number(fatorPotenciaInput.value);
@@ -1118,27 +1125,9 @@
 
       mensagemErro.textContent = "";
 
-      // FP = cos(phi)
-      // phi = arccos(FP)
-      const anguloRad = Math.acos(FP);
-
-      // Converte o ângulo de radianos para graus
-      const anguloGraus = anguloRad * (180 / Math.PI);
-
-      // Tangente do ângulo
-      const tangente = Math.tan(anguloRad);
-
-      // Potência reativa
-      // Q = P x tan(phi)
-      const Q = P * tangente;
-
-      // Potência aparente
-      // S = P / FP
-      const S = P / FP;
-
-      // Conferência pelo triângulo das potências
-      // Q = raiz(S² - P²)
-      const QTriangulo = Math.sqrt(Math.max(0, (S ** 2) - (P ** 2)));
+      const dados=calcularPotencias(P,FP);
+      if(!dados){mensagemErro.textContent="Valores fora da faixa numérica suportada.";limparResultados();return;}
+      const {S,Q,QTriangulo,anguloGraus,tangente}=dados;
 
       resultadoAngulo.textContent = `${formatar(anguloGraus, 2)}°`;
       resultadoTangente.textContent = formatar(tangente, 4);
@@ -1291,7 +1280,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   function calcularFPRapido(){
     const fp = Number(fpInput.value);
 
-    if (!Number.isFinite(fp) || fp <= 0 || fp > 1){
+    if (!Number.isFinite(fp) || fp < 0.01 || fp > 1){
       anguloEl.textContent = "—";
       tanEl.textContent = "—";
       passosEl.innerHTML = "";
@@ -1303,7 +1292,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 
     const anguloRad = Math.acos(fp);
     const anguloGraus = anguloRad * 180 / Math.PI;
-    const tangente = Math.tan(anguloRad);
+    const tangente = Math.sqrt((1-fp)*(1+fp))/fp;
 
     anguloEl.textContent = `${fmtFP(anguloGraus, 2)}°`;
     tanEl.textContent = fmtFP(tangente, 4);
