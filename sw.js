@@ -1,4 +1,4 @@
-const CACHE = 'potencia-reativa-senai-hub-v1';
+const CACHE = 'potencia-reativa-aud-2026-12-09-01';
 const ASSETS = [
   './',
   './index.html',
